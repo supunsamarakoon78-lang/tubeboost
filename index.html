@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090c12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="TubeBoost" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>TubeBoost — SH Sinhala Music</title>
+  <style>
+    :root {
+      --bg:#090c12; --surface:rgba(20,26,38,.9); --surface-2:rgba(30,39,56,.92);
+      --border:rgba(148,163,184,.16); --text:#f8fafc; --muted:#94a3b8;
+      --gold:#fbbf24; --gold-2:#f59e0b; --rose:#ff3b5c; --emerald:#10b981; --violet:#a855f7;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+    body {
+      background:
+        radial-gradient(circle at 15% 0%,rgba(255,59,92,.16),transparent 42%),
+        radial-gradient(circle at 88% 12%,rgba(251,191,36,.14),transparent 40%),
+        radial-gradient(circle at 50% 100%,rgba(168,85,247,.14),transparent 45%),
+        var(--bg);
+      color:var(--text); min-height:100vh; padding-bottom:90px;
+    }
+    header {
+      position:sticky; top:0; z-index:60; background:rgba(9,12,18,.88); backdrop-filter:blur(16px);
+      border-bottom:1px solid var(--border); padding:12px 16px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .logo-mark {
+      width:36px; height:36px; border-radius:12px; background:linear-gradient(135deg,var(--rose),var(--gold-2));
+      display:flex; align-items:center; justify-content:center; font-size:16px; color:#fff; font-weight:900;
+      box-shadow:0 6px 20px rgba(255,59,92,.35);
+    }
+    .brand-title { font-weight:900; font-size:16px; display:flex; align-items:center; gap:6px; }
+    .brand-sub { font-size:11px; color:var(--gold); font-weight:700; }
+    .owner-pill {
+      background:linear-gradient(135deg,var(--gold),var(--gold-2)); color:#090c12; font-size:10px; font-weight:900;
+      padding:2px 7px; border-radius:999px; display:none;
+    }
+    .owner-pill.active { display:inline-block; }
+    .header-right { display:flex; align-items:center; gap:8px; }
+    .pill-btn {
+      background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+      padding:7px 11px; border-radius:10px; font-size:12px; font-weight:700; cursor:pointer;
+    }
+    .coin-chip {
+      background:linear-gradient(135deg,rgba(16,185,129,.2),rgba(16,185,129,.08)); border:1px solid rgba(16,185,129,.45);
+      color:#6ee7b7; padding:7px 12px; border-radius:999px; font-weight:900; font-size:13px;
+      display:flex; align-items:center; gap:5px;
+    }
+    nav.tabs {
+      max-width:560px; margin:12px auto 0; padding:5px; background:var(--surface); border:1px solid var(--border);
+      border-radius:16px; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:5px;
+    }
+    .tab-btn {
+      background:transparent; border:none; color:var(--muted); padding:9px 4px; border-radius:12px;
+      font-size:11px; font-weight:800; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; transition:.2s;
+    }
+    .tab-btn.active { background:var(--surface-2); color:var(--text); box-shadow:inset 0 0 0 1px var(--border); }
+    .tab-btn.owner-tab { display:none; }
+    .tab-btn.owner-tab.show { display:flex; }
+    .tab-btn.owner-tab.active { background:linear-gradient(135deg,var(--gold),var(--gold-2)); color:#090c12; }
+    .wrap { max-width:560px; margin:0 auto; padding:14px; }
+    .section { display:none; animation:fadeIn .25s ease; }
+    .section.active { display:block; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(4px);} to{opacity:1;transform:translateY(0);} }
+    .live-strip {
+      background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:10px 14px; margin-bottom:14px;
+      font-size:12px; display:flex; align-items:center; justify-content:space-between;
+    }
+    .status-dot { width:8px; height:8px; border-radius:50%; display:inline-block; margin-right:7px; background:var(--gold); }
+    .status-dot.live { background:var(--emerald); box-shadow:0 0 10px var(--emerald); }
+    .status-dot.err { background:var(--rose); }
+    .hero-card { background:var(--surface); border:1px solid var(--border); border-radius:22px; overflow:hidden; box-shadow:0 20px 45px rgba(0,0,0,.45); }
+    .thumb-stage { position:relative; width:100%; aspect-ratio:16/9; background:#05070b; overflow:hidden; cursor:pointer; }
+    .thumb-stage img.poster { width:100%; height:100%; object-fit:cover; display:block; }
+    .yt-launch-overlay {
+      position:absolute; inset:0; background:linear-gradient(to top,rgba(9,12,18,.82),rgba(9,12,18,.18));
+      display:flex; align-items:center; justify-content:center;
+    }
+    .yt-play-pill {
+      background:rgba(255,59,92,.95); color:#fff; padding:10px 18px; border-radius:999px; font-size:13px; font-weight:900;
+      box-shadow:0 8px 25px rgba(255,59,92,.5);
+    }
+    .badge-top-left {
+      position:absolute; top:12px; left:12px; z-index:5; background:linear-gradient(135deg,var(--gold),var(--gold-2));
+      color:#090c12; font-size:11px; font-weight:900; padding:5px 10px; border-radius:999px;
+    }
+    .badge-bottom-right {
+      position:absolute; bottom:12px; right:12px; z-index:5; background:rgba(9,12,18,.9); backdrop-filter:blur(8px);
+      border:1px solid rgba(16,185,129,.5); color:#6ee7b7; font-size:11px; font-weight:800; padding:5px 11px; border-radius:10px;
+    }
+    .card-content { padding:16px; }
+    .now-playing-label { font-size:10px; text-transform:uppercase; letter-spacing:1px; color:var(--rose); font-weight:900; margin-bottom:4px; }
+    .video-heading { font-size:16px; font-weight:900; line-height:1.38; margin-bottom:8px; }
+    .meta-row { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); margin-bottom:14px; }
+    .engage-card { background:var(--surface-2); border:1px solid var(--border); border-radius:16px; padding:12px; margin-bottom:14px; }
+    .engage-top { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; margin-bottom:10px; }
+    .engage-bonus-tag {
+      background:rgba(251,191,36,.16); color:var(--gold); border:1px solid rgba(251,191,36,.35);
+      padding:3px 9px; border-radius:999px; font-size:11px; font-weight:900;
+    }
+    .action-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+    .act-btn {
+      background:var(--bg); border:1px solid var(--border); color:var(--text); padding:9px 6px; border-radius:12px;
+      font-size:11px; font-weight:800; cursor:pointer;
+    }
+    .act-btn.done { border-color:var(--emerald); color:#6ee7b7; background:rgba(16,185,129,.14); }
+    .engage-msg { margin-top:10px; font-size:11px; font-weight:800; color:#6ee7b7; text-align:center; display:none; }
+    .watch-tracker { background:var(--surface-2); border:1px solid var(--border); border-radius:16px; padding:14px; text-align:center; margin-bottom:14px; display:none; }
+    .watch-tracker.active { display:block; }
+    .progress-track { width:100%; height:8px; background:rgba(255,255,255,.08); border-radius:999px; overflow:hidden; margin:10px 0; }
+    .progress-fill { height:100%; width:0%; background:linear-gradient(90deg,var(--rose),var(--gold),var(--emerald)); transition:width .5s ease; }
+    .clock-big { font-size:28px; font-weight:900; color:var(--gold); }
+    .tracker-sub { font-size:12px; color:#6ee7b7; font-weight:700; margin-top:4px; }
+    .btn { width:100%; border:none; border-radius:14px; padding:13px; font-size:13px; font-weight:800; cursor:pointer; transition:.15s; margin-top:9px; }
+    .btn:active { transform:scale(.98); }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-play { background:linear-gradient(135deg,var(--rose),#e11d48); color:#fff; box-shadow:0 8px 24px rgba(255,59,92,.32); margin-top:0; }
+    .btn-claim { background:linear-gradient(135deg,var(--emerald),#059669); color:#fff; display:none; }
+    .btn-share { background:linear-gradient(135deg,#0ea5e9,#2563eb); color:#fff; }
+    .btn-install { background:linear-gradient(135deg,var(--violet),#7e22ce); color:#fff; }
+    .btn-gold { background:linear-gradient(135deg,var(--gold),var(--gold-2)); color:#090c12; }
+    .btn-ghost { background:var(--surface-2); color:var(--text); border:1px solid var(--border); }
+    .shelf-box { margin-top:16px; background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:14px; }
+    .shelf-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; }
+    .shelf-title { font-size:14px; font-weight:900; }
+    .shelf-link { font-size:11px; color:var(--gold); text-decoration:none; font-weight:800; white-space:nowrap; }
+    .shelf-grid { display:grid; grid-template-columns:1fr; gap:10px; }
+    .shelf-item {
+      display:flex; gap:11px; align-items:center; background:var(--surface-2); border:1px solid var(--border);
+      border-radius:14px; padding:8px; cursor:pointer; transition:.15s;
+    }
+    .shelf-item:hover { border-color:var(--gold); transform:translateY(-1px); }
+    .shelf-item.current { border-color:var(--rose); background:rgba(255,59,92,.08); }
+    .shelf-thumb { width:96px; aspect-ratio:16/9; border-radius:10px; object-fit:cover; flex-shrink:0; background:#000; }
+    .shelf-info { flex:1; min-width:0; }
+    .shelf-name { font-size:12px; font-weight:800; line-height:1.3; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .shelf-tag { font-size:10px; color:var(--muted); margin-top:4px; font-weight:700; }
+    .empty { font-size:12px; color:var(--muted); padding:8px 2px; }
+    .panel { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:16px; margin-bottom:14px; }
+    .panel h3 { font-size:16px; font-weight:900; margin-bottom:6px; }
+    .panel p { font-size:13px; color:var(--muted); line-height:1.48; margin-bottom:12px; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    label { display:block; font-size:12px; font-weight:800; color:var(--muted); margin:10px 0 5px; }
+    input {
+      width:100%; background:var(--bg); border:1px solid var(--border); color:var(--text);
+      padding:11px 12px; border-radius:12px; font-size:14px; outline:none;
+    }
+    input:focus { border-color:var(--gold); }
+    .ref-box { background:var(--bg); border:1px dashed var(--gold); border-radius:12px; padding:11px; font-size:12px; word-break:break-all; color:#fde68a; margin-bottom:10px; }
+    .stats-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .stat-tile { background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:12px; text-align:center; }
+    .stat-val { font-size:19px; font-weight:900; color:var(--gold); }
+    .stat-key { font-size:11px; color:var(--muted); margin-top:2px; }
+    .list-row {
+      background:var(--surface-2); border:1px solid var(--border); border-radius:14px; padding:10px; margin-top:10px;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .list-row .t { font-size:13px; font-weight:800; word-break:break-word; }
+    .list-row .s { font-size:11px; color:var(--muted); }
+    .del-btn {
+      background:rgba(255,59,92,.16); color:#fda4af; border:1px solid rgba(255,59,92,.35);
+      padding:7px 11px; border-radius:10px; font-size:11px; font-weight:800; cursor:pointer; flex-shrink:0;
+    }
+    .modal-bg { position:fixed; inset:0; background:rgba(0,0,0,.78); backdrop-filter:blur(6px); z-index:1000; display:none; align-items:center; justify-content:center; padding:18px; }
+    .modal-bg.open { display:flex; }
+    .modal-box { width:100%; max-width:390px; background:#121824; border:1px solid rgba(251,191,36,.45); border-radius:24px; padding:22px; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.75); }
+    .modal-box h3 { font-size:18px; font-weight:900; margin-bottom:8px; }
+    .modal-box p { font-size:13px; color:var(--muted); line-height:1.5; margin-bottom:12px; }
+    .toast {
+      position:fixed; bottom:22px; left:50%; transform:translateX(-50%); background:#1e293b; color:#fff; border:1px solid var(--border);
+      padding:10px 18px; border-radius:999px; font-size:13px; font-weight:800; z-index:1100; display:none;
+      box-shadow:0 12px 30px rgba(0,0,0,.6); max-width:92vw; text-align:center;
+    }
+    .note { font-size:11px; color:var(--muted); line-height:1.5; margin-top:8px; }
+  </style>
+</head>
+<body>
+
+<!-- Login gate -->
+<div id="gate" class="modal-bg open">
+  <div class="modal-box">
+    <div class="logo-mark" style="width:54px;height:54px;font-size:24px;margin:0 auto 12px;border-radius:16px;">▶</div>
+    <h3 data-i18n="loginTitle">TubeBoost වෙත පිවිසෙන්න</h3>
+    <p data-i18n="loginDesc">Coins ආරක්ෂිතව ගබඩා කිරීමට සහ YouTube Sub/Like/Comment තහවුරු කිරීමට Google ගිණුමකින් පිවිසෙන්න.</p>
+    <button class="btn btn-gold" id="login-btn" data-i18n="loginBtn">🔐 Google ගිණුමෙන් පිවිසෙන්න</button>
+    <div class="note" id="gate-msg"></div>
+  </div>
+</div>
+
+<!-- Install popup -->
+<div id="install-modal" class="modal-bg">
+  <div class="modal-box">
+    <div class="logo-mark" style="width:54px;height:54px;font-size:24px;margin:0 auto 12px;border-radius:16px;">📲</div>
+    <h3 data-i18n="installTitle">TubeBoost App Install කරගන්න</h3>
+    <p data-i18n="installDesc">SH Sinhala Music වීඩියෝ YouTube හරහා බලලා Coins උපයන්න TubeBoost App එක ඔබේ ෆෝන් එකේ Install කරගන්න!</p>
+    <button class="btn btn-install" id="install-yes" data-i18n="installYes">📲 දැන්ම Install කරන්න</button>
+    <button class="btn btn-ghost" id="install-no" data-i18n="installNo">පසුවට</button>
+  </div>
+</div>
+
+<header>
+  <div class="brand">
+    <div class="logo-mark">▶</div>
+    <div>
+      <div class="brand-title">TubeBoost <span id="owner-badge" class="owner-pill">OWNER</span></div>
+      <div class="brand-sub">SH Sinhala Music</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="pill-btn" id="lang-btn">සිං / EN</button>
+    <div class="coin-chip">🪙 <span id="coin-balance">0</span></div>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab-btn active" data-tab="watch"><span>🔥</span><span data-i18n="tabWatch">නරඹන්න</span></button>
+  <button class="tab-btn" data-tab="promote"><span>🚀</span><span data-i18n="tabPromote">Promote</span></button>
+  <button class="tab-btn" data-tab="wallet"><span>💳</span><span data-i18n="tabWallet">Wallet</span></button>
+  <button class="tab-btn owner-tab" id="owner-tab-btn" data-tab="owner"><span>👑</span><span data-i18n="tabOwner">Owner</span></button>
+</nav>
+
+<div class="wrap">
+  <div class="live-strip">
+    <div><span id="db-dot" class="status-dot"></span><span id="db-status-text">Connecting...</span></div>
+    <div style="font-weight:800;color:var(--gold);" id="queue-counter">0 / 0</div>
+  </div>
+
+  <!-- WATCH -->
+  <div id="tab-watch" class="section active">
+    <div class="hero-card">
+      <div class="thumb-stage" id="thumb-stage">
+        <img id="vid-thumb" class="poster" src="icon-512.png" alt="Video thumbnail" />
+        <div class="yt-launch-overlay"><div class="yt-play-pill" data-i18n="playPill">▶ YouTube හරහා Play කරන්න</div></div>
+        <div class="badge-top-left" id="vid-badge">—</div>
+        <div class="badge-bottom-right" id="vid-reward">—</div>
+      </div>
+      <div class="card-content">
+        <div class="now-playing-label">● DIRECT YOUTUBE LAUNCH</div>
+        <div class="video-heading" id="vid-title">Loading...</div>
+        <div class="meta-row">
+          <span id="vid-channel">@shsinhalamusic</span>
+          <span id="vid-duration">—</span>
+        </div>
+
+        <div class="engage-card">
+          <div class="engage-top">
+            <span data-i18n="engageTitle">YouTube: Subscribe + Like + Comment</span>
+            <span class="engage-bonus-tag">+50 Coins</span>
+          </div>
+          <div class="action-grid">
+            <button class="act-btn" id="act-sub">🔔 Subscribe</button>
+            <button class="act-btn" id="act-like">👍 Like</button>
+            <button class="act-btn" id="act-cmt">💬 Comment</button>
+          </div>
+          <button class="btn btn-ghost" id="verify-btn" data-i18n="btnVerify">🔍 YouTube එකේ කළාද කියා Verify කරන්න</button>
+          <button class="btn btn-gold" id="engage-claim-btn" style="display:none;" data-i18n="btnClaimEngage">🎁 Claim +50 Coins</button>
+          <div class="engage-msg" id="engage-done-msg" data-i18n="engageDone">✅ +50 Coins Claimed!</div>
+        </div>
+
+        <div class="watch-tracker" id="watch-tracker">
+          <div style="font-size:12px;color:var(--muted);" data-i18n="trackerHint">YouTube එකේ බලා අවසන් වූ පසු මෙම පිටුවට ආපසු එන්න. YouTube හි ගත කළ කාලය මෙහි ගණනය වේ.</div>
+          <div class="clock-big" id="timer-clock">00:00 / 10:00</div>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+          <div class="tracker-sub" id="tracker-sub"></div>
+        </div>
+
+        <button class="btn btn-play" id="watch-btn" data-i18n="btnWatch">▶ YouTube හරහා Play කරන්න</button>
+        <button class="btn btn-claim" id="claim-btn" data-i18n="btnClaim">✅ Coins ලබාගන්න</button>
+        <button class="btn btn-share" id="share-btn" data-i18n="btnShare">🔗 Invite Link Share කරන්න (+150 Coins දෙන්නටම)</button>
+        <button class="btn btn-install" id="install-btn" data-i18n="btnInstall">📲 Install TubeBoost App</button>
+        <button class="btn btn-ghost" id="skip-btn" data-i18n="btnSkip">⏭ ඊළඟ වීඩියෝව</button>
+      </div>
+    </div>
+
+    <div class="shelf-box">
+      <div class="shelf-head">
+        <div class="shelf-title" data-i18n="shelfTitle">🎬 Videos (YouTube හි Open වේ)</div>
+        <a class="shelf-link" href="https://youtube.com/@shsinhalamusic" target="_blank" rel="noopener noreferrer">YouTube Channel ↗</a>
+      </div>
+      <div class="shelf-grid" id="video-shelf"></div>
+    </div>
+  </div>
+
+  <!-- PROMOTE -->
+  <div id="tab-promote" class="section">
+    <div class="panel">
+      <h3 data-i18n="promoTitle">🚀 ඔබේ YouTube වීඩියෝව ප්‍රවර්ධනය කරන්න</h3>
+      <p data-i18n="promoDesc">අවම Coins 1,000ක් අවශ්‍යයි. ගෙවන Coins Campaign Budget එක බවට පත්වේ; Viewers ලා Coins ලබාගන්නා විට එයින් අඩු වේ. Budget එක ඉවර වූ විට Campaign එක නවතී. SH Sinhala Music වීඩියෝ හැමවිටම මුලින් Play වේ.</p>
+      <label data-i18n="lblLink">YouTube Video Link</label>
+      <input type="url" id="promo-url" placeholder="https://www.youtube.com/watch?v=..." />
+      <label data-i18n="lblTitle">Video Title</label>
+      <input type="text" id="promo-title" maxlength="100" data-i18n-ph="phTitle" placeholder="My Song / Video Title" />
+      <div class="grid-2">
+        <div><label data-i18n="lblMinSec">Min Watch (Seconds)</label><input type="number" id="promo-sec" value="600" min="600" step="10" /></div>
+        <div><label data-i18n="lblRate">Coins Per Minute</label><input type="number" id="promo-rate" value="25" min="25" max="500" step="5" /></div>
+      </div>
+      <label data-i18n="lblCost">Campaign Budget (Min 1,000 Coins)</label>
+      <input type="number" id="promo-cost" value="1000" min="1000" step="100" />
+      <button class="btn btn-gold" id="launch-btn" data-i18n="btnLaunch">🚀 Campaign එක ආරම්භ කරන්න</button>
+    </div>
+    <div class="panel">
+      <h3 data-i18n="campaignsTitle">📋 Active Community Campaigns</h3>
+      <div id="campaign-list"></div>
+    </div>
+  </div>
+
+  <!-- WALLET -->
+  <div id="tab-wallet" class="section">
+    <div class="panel">
+      <h3 data-i18n="walletTitle">💳 ඔබේ Coin ගිණුම</h3>
+      <p data-i18n="walletDesc">විනාඩි 10ක් බැලීමෙන් (විනාඩියකට 25 Coins), Sub + Like + Comment (+50 Coins), හෝ Reference Link (+150 Coins දෙන්නටම) Coins එකතු වේ.</p>
+      <div style="font-size:32px;font-weight:900;color:#6ee7b7;margin:8px 0;">🪙 <span id="wallet-coins">0</span> Coins</div>
+      <div style="font-size:12px;color:var(--muted);"><span data-i18n="promoTarget">Promote Target</span>: <b>1,000 Coins</b> (<span id="coins-needed">1000</span> <span data-i18n="moreNeeded">more needed</span>)</div>
+    </div>
+    <div class="panel">
+      <h3 data-i18n="refTitle">🎁 Dual Reference Bonus (+150 Coins Each!)</h3>
+      <p data-i18n="refDesc">ඔබේ Link එකෙන් Google ගිණුමකින් join වන අලුත් කෙනාට +150 ලැබේ. ඔබටත් +150 ලැබෙන්නේ ඔබ මෙම පිටුව විවෘත කළ විට.</p>
+      <div class="ref-box" id="my-ref-link">...</div>
+      <button class="btn btn-share" id="share-btn-2" data-i18n="btnShareRef">🔗 Share / Copy Reference Link</button>
+      <div class="stats-2">
+        <div class="stat-tile"><div class="stat-val" id="ref-count">0</div><div class="stat-key" data-i18n="refCount">Total References</div></div>
+        <div class="stat-tile"><div class="stat-val" id="ref-earned">0</div><div class="stat-key" data-i18n="refEarned">Ref Coins Earned</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px;" id="account-email"></div>
+      <button class="btn btn-ghost" id="signout-btn" style="margin-top:0;" data-i18n="signOut">↩ Sign out</button>
+    </div>
+  </div>
+
+  <!-- OWNER (visible only to the owner account) -->
+  <div id="tab-owner" class="section">
+    <div class="panel">
+      <h3>👑 Owner Studio — SH Sinhala Music</h3>
+      <p data-i18n="ownerDesc">ඔබ Owner ලෙස තහවුරු වී ඇත. මෙම අයිතිය Server (Firestore Rules) මගින් ඔබේ Google ගිණුමට පමණක් ලොක් කර ඇත.</p>
+      <label data-i18n="lblLink">YouTube Video Link</label>
+      <input type="url" id="owner-vid-url" placeholder="https://www.youtube.com/watch?v=..." />
+      <label data-i18n="lblTitle">Video Title</label>
+      <input type="text" id="owner-vid-title" maxlength="100" placeholder="SH Sinhala Music — New Release" />
+      <div class="grid-2">
+        <div><label data-i18n="lblMinSec">Min Seconds (600 = 10m)</label><input type="number" id="owner-vid-sec" value="600" min="600" step="10" /></div>
+        <div><label data-i18n="lblRate">Coins Per Minute</label><input type="number" id="owner-vid-rate" value="25" min="25" max="500" step="5" /></div>
+      </div>
+      <button class="btn btn-play" id="owner-add-btn" style="margin-top:12px;" data-i18n="ownerAdd">➕ Add Priority Video</button>
+      <h3 style="margin-top:18px;" data-i18n="ownerList">🎵 SH Sinhala Music Videos</h3>
+      <div id="owner-video-list"></div>
+    </div>
+    <div class="panel">
+      <h3>🛡️ Moderation</h3>
+      <p data-i18n="modDesc">Community Campaigns මකා දැමිය හැක.</p>
+      <div id="owner-campaign-list"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {
+  getAuth, onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult,
+  GoogleAuthProvider, signOut
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {
+  getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, increment,
+  serverTimestamp, onSnapshot, query, orderBy, where
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* ================== CONFIG ================== */
+// ⚠️ ඔබේ Gmail ලිපිනය (small letters) මෙහි සහ firestore.rules එකේ දෙකම දාන්න.
+const OWNER_EMAIL = "YOUR_GMAIL@gmail.com";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBlPfFw6nfZ-9dwkNDwJmr6HjqYAp83ePY",
+  authDomain: "sh-viwers.firebaseapp.com",
+  projectId: "sh-viwers",
+  storageBucket: "sh-viwers.firebasestorage.app",
+  messagingSenderId: "410619296788",
+  appId: "1:410619296788:web:d1d0d3103334c63095bb01",
+  measurementId: "G-H3ZZTJW11M"
+};
+
+const CHANNEL_URL = "https://youtube.com/@shsinhalamusic";
+const MIN_WATCH_SEC = 600, COINS_PER_MIN = 25, MAX_RATE = 500;
+const ENGAGE_BONUS = 50, REF_BONUS = 150, MIN_CAMPAIGN = 1000, START_COINS = 50;
+const MAX_CLAIM_MIN = 60; // must match firestore.rules (rate * 60)
+
+const DEFAULT_VIDEOS = [
+  ["sh_v1","oSrdql4ufeM","සැමට නටන්න පුළුවන් Punjab Nonstop Sinhala DJ Mix | DJ Supun"],
+  ["sh_v2","PyV6WDt_M5Q","දුර ගමනකට සෙට් වෙන ජනප්‍රියම සිංහල NONSTOP ගීත එකතුව | SH Sinhala Music"],
+  ["sh_v3","Qi3TC13iAAw","SHA FM Live Band Nonstop Songs | සුපිරිම Live Band ගීත එක දිගටම අහන්න"],
+  ["sh_v4","IpuTLc-71AE","උඩ පැන පැන නටන්න සුපිරිම සිංහල NONSTOP ගීත එකතුව | Sinhala Nonstop Songs | SH Music"],
+  ["sh_v5","-7kkUX30CVY","අහන්න ආසා හිතෙන සින්දු පෙළක් එක දිගට | Best Sinhala Nonstop Song"]
+];
+
+/* ================== i18n ================== */
+const I18N = {
+  si: {
+    tabWatch:"නරඹන්න", tabPromote:"Promote", tabWallet:"Wallet", tabOwner:"Owner",
+    loginTitle:"TubeBoost වෙත පිවිසෙන්න",
+    loginDesc:"Coins ආරක්ෂිතව ගබඩා කිරීමට සහ YouTube Sub/Like/Comment තහවුරු කිරීමට Google ගිණුමකින් පිවිසෙන්න.",
+    loginBtn:"🔐 Google ගිණුමෙන් පිවිසෙන්න",
+    installTitle:"TubeBoost App Install කරගන්න",
+    installDesc:"SH Sinhala Music වීඩියෝ YouTube හරහා බලලා Coins උපයන්න TubeBoost App එක Install කරගන්න!",
+    installYes:"📲 දැන්ම Install කරන්න", installNo:"පසුවට",
+    playPill:"▶ YouTube හරහා Play කරන්න",
+    engageTitle:"YouTube: Subscribe + Like + Comment",
+    btnVerify:"🔍 YouTube එකේ කළාද කියා Verify කරන්න",
+    btnClaimEngage:"🎁 Claim +50 Coins", engageDone:"✅ +50 Coins Claimed!",
+    trackerHint:"YouTube එකේ බලා අවසන් වූ පසු මෙම පිටුවට ආපසු එන්න. YouTube හි ගත කළ කාලය මෙහි ගණනය වේ.",
+    btnWatch:"▶ YouTube හරහා Play කරන්න", btnClaim:"✅ Coins ලබාගන්න",
+    btnShare:"🔗 Invite Link Share කරන්න (+150 Coins දෙන්නටම)", btnInstall:"📲 Install TubeBoost App",
+    btnSkip:"⏭ ඊළඟ වීඩියෝව", shelfTitle:"🎬 Videos (YouTube හි Open වේ)",
+    promoTitle:"🚀 ඔබේ YouTube වීඩියෝව ප්‍රවර්ධනය කරන්න",
+    promoDesc:"අවම Coins 1,000ක් අවශ්‍යයි. ගෙවන Coins Campaign Budget එක බවට පත්වේ; Viewers ලා Coins ලබාගන්නා විට එයින් අඩු වේ. Budget එක ඉවර වූ විට Campaign එක නවතී. SH Sinhala Music වීඩියෝ හැමවිටම මුලින් Play වේ.",
+    lblLink:"YouTube Video Link", lblTitle:"Video Title", lblMinSec:"Min Watch (Seconds)", lblRate:"Coins Per Minute",
+    lblCost:"Campaign Budget (Min 1,000 Coins)", phTitle:"ඔබේ වීඩියෝවේ නම",
+    btnLaunch:"🚀 Campaign එක ආරම්භ කරන්න", campaignsTitle:"📋 Active Community Campaigns",
+    walletTitle:"💳 ඔබේ Coin ගිණුම",
+    walletDesc:"විනාඩි 10ක් බැලීමෙන් (විනාඩියකට 25 Coins), Sub + Like + Comment (+50 Coins), හෝ Reference Link (+150 Coins දෙන්නටම) Coins එකතු වේ.",
+    promoTarget:"Promote Target", moreNeeded:"ඉතිරි",
+    refTitle:"🎁 Dual Reference Bonus (+150 Coins Each!)",
+    refDesc:"ඔබේ Link එකෙන් Google ගිණුමකින් join වන අලුත් කෙනාට +150 ලැබේ. ඔබටත් +150 ලැබෙන්නේ ඔබ මෙම පිටුව විවෘත කළ විට.",
+    btnShareRef:"🔗 Share / Copy Reference Link", refCount:"Total References", refEarned:"Ref Coins Earned",
+    signOut:"↩ Sign out",
+    ownerDesc:"ඔබ Owner ලෙස තහවුරු වී ඇත. මෙම අයිතිය Server (Firestore Rules) මගින් ඔබේ Google ගිණුමට පමණක් ලොක් කර ඇත.",
+    ownerAdd:"➕ Add Priority Video", ownerList:"🎵 SH Sinhala Music Videos",
+    modDesc:"Community Campaigns මකා දැමිය හැක.",
+    // dynamic
+    noVideos:"දැනට වීඩියෝ නැත.", noCampaigns:"Campaigns නැත.", del:"Delete",
+    tLoginFail:"❌ Login අසාර්ථකයි", tPopup:"Pop-up එක අවහිර වී ඇත, අවසර දෙන්න",
+    tClaimed:"✅ Coins එකතු කළා", tAlready:"⚠️ අද දින මෙය කලින් ලබාගෙන ඇත",
+    tNeedMore:"⚠️ තව වේලාවක් බලන්න", tBudgetEnd:"⚠️ මෙම Campaign Budget එක ඉවරයි",
+    tVerifyOk:"✅ තහවුරු විය!", tVerifyMissing:"⚠️ තවම නොකළ දේවල් තිබේ", tVerifyFail:"❌ Verify කළ නොහැක",
+    tCopied:"📋 Link එක Copy කළා", tNeedFields:"⚠️ Link සහ Title නිවැරදිව ඇතුළත් කරන්න",
+    tBadYt:"⚠️ නිවැරදි YouTube link එකක් දාන්න", tNeedCoins:"❌ Coins ප්‍රමාණවත් නැත",
+    tLaunched:"🚀 Campaign එක ආරම්භ විය!", tFail:"❌ අසාර්ථකයි, නැවත උත්සාහ කරන්න",
+    tSubOpen:"🔔 Subscribe කර ආපසු පැමිණ Verify කරන්න", tLikeOpen:"👍 Like කර ආපසු පැමිණ Verify කරන්න", tCmtOpen:"💬 Comment කර ආපසු පැමිණ Verify කරන්න",
+    tWelcome:"🎉 Referral Bonus +150 Coins!", tRefGot:"🎉 Referral Coins එකතු විය!",
+    tAddedOwner:"👑 Video එක එකතු කළා", tRemoved:"🗑️ ඉවත් කළා",
+    tAccountMismatch:"⚠️ එකම Google ගිණුම පාවිච්චි කරන්න",
+    watchLeft:(m)=>`YouTube එකේ බලන්න — තව ${m}`, watchReady:(c)=>`🎉 +${c} Coins සූදානම්`,
+    claimBtn:(c)=>`✅ Claim +${c} Coins`, alreadyToday:"✅ අද දින Coins ලබාගෙන ඇත",
+    budgetLeft:(n)=>`Budget ඉතිරි: ${n}`
+  },
+  en: {
+    tabWatch:"Watching", tabPromote:"Promote", tabWallet:"Wallet", tabOwner:"Owner",
+    loginTitle:"Sign in to TubeBoost",
+    loginDesc:"Sign in with Google so your coins are stored safely and your YouTube Sub/Like/Comment can be verified.",
+    loginBtn:"🔐 Sign in with Google",
+    installTitle:"Install the TubeBoost App",
+    installDesc:"Watch SH Sinhala Music on YouTube and earn coins. Install the app on your phone!",
+    installYes:"📲 Install now", installNo:"Later",
+    playPill:"▶ Play on YouTube",
+    engageTitle:"YouTube: Subscribe + Like + Comment",
+    btnVerify:"🔍 Verify what you did on YouTube",
+    btnClaimEngage:"🎁 Claim +50 Coins", engageDone:"✅ +50 Coins Claimed!",
+    trackerHint:"Watch on YouTube, then come back to this page. Time spent away on YouTube is counted here.",
+    btnWatch:"▶ Play on YouTube & Earn Coins", btnClaim:"✅ Claim Coins",
+    btnShare:"🔗 Share Invite Link (+150 Coins Each!)", btnInstall:"📲 Install TubeBoost App",
+    btnSkip:"⏭ Next Video", shelfTitle:"🎬 Videos (opens on YouTube)",
+    promoTitle:"🚀 Promote Your YouTube Video",
+    promoDesc:"Minimum 1,000 coins. The coins you pay become the campaign budget and are used up as viewers earn. The campaign stops when the budget ends. SH Sinhala Music always plays first.",
+    lblLink:"YouTube Video Link", lblTitle:"Video Title", lblMinSec:"Min Watch (Seconds)", lblRate:"Coins Per Minute",
+    lblCost:"Campaign Budget (Min 1,000 Coins)", phTitle:"Your video title",
+    btnLaunch:"🚀 Launch Campaign", campaignsTitle:"📋 Active Community Campaigns",
+    walletTitle:"💳 Your Coin Wallet",
+    walletDesc:"Earn 25 coins/min after 10 min of watching, +50 for Sub + Like + Comment, or +150 each via referrals.",
+    promoTarget:"Promote Target", moreNeeded:"more needed",
+    refTitle:"🎁 Dual Reference Bonus (+150 Coins Each!)",
+    refDesc:"A new person who joins with your link (Google account) gets +150. You get +150 too, collected when you open this page.",
+    btnShareRef:"🔗 Share / Copy Reference Link", refCount:"Total References", refEarned:"Ref Coins Earned",
+    signOut:"↩ Sign out",
+    ownerDesc:"You are verified as Owner. This is locked to your Google account on the server (Firestore Rules).",
+    ownerAdd:"➕ Add Priority Video", ownerList:"🎵 SH Sinhala Music Videos",
+    modDesc:"You can remove community campaigns.",
+    noVideos:"No videos yet.", noCampaigns:"No campaigns yet.", del:"Delete",
+    tLoginFail:"❌ Login failed", tPopup:"Pop-up blocked, please allow it",
+    tClaimed:"✅ Coins added", tAlready:"⚠️ Already claimed today",
+    tNeedMore:"⚠️ Watch a bit longer", tBudgetEnd:"⚠️ This campaign's budget is used up",
+    tVerifyOk:"✅ Verified!", tVerifyMissing:"⚠️ Some actions are still missing", tVerifyFail:"❌ Could not verify",
+    tCopied:"📋 Link copied", tNeedFields:"⚠️ Enter a valid link and title",
+    tBadYt:"⚠️ Enter a valid YouTube link", tNeedCoins:"❌ Not enough coins",
+    tLaunched:"🚀 Campaign launched!", tFail:"❌ Failed, please try again",
+    tSubOpen:"🔔 Subscribe, then come back and Verify", tLikeOpen:"👍 Like, then come back and Verify", tCmtOpen:"💬 Comment, then come back and Verify",
+    tWelcome:"🎉 Referral bonus +150 Coins!", tRefGot:"🎉 Referral coins collected!",
+    tAddedOwner:"👑 Video added", tRemoved:"🗑️ Removed",
+    tAccountMismatch:"⚠️ Please use the same Google account",
+    watchLeft:(m)=>`Watch on YouTube — ${m} left`, watchReady:(c)=>`🎉 +${c} Coins ready`,
+    claimBtn:(c)=>`✅ Claim +${c} Coins`, alreadyToday:"✅ Already claimed today",
+    budgetLeft:(n)=>`Budget left: ${n}`
+  }
+};
+let lang = localStorage.getItem("tb_lang") === "en" ? "en" : "si";
+const t = (k, ...a) => { const v = (I18N[lang][k] ?? I18N.si[k] ?? k); return typeof v === "function" ? v(...a) : v; };
+function applyLang() {
+  document.documentElement.lang = lang === "si" ? "si" : "en";
+  document.querySelectorAll("[data-i18n]").forEach(el => { const v = I18N[lang][el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
+  document.querySelectorAll("[data-i18n-ph]").forEach(el => { const v = I18N[lang][el.dataset.i18nPh]; if (typeof v === "string") el.placeholder = v; });
+  if (user) { renderShelf(); renderLists(); syncEngagementUI(); updateWatchUI(); }
+}
+
+/* ================== helpers ================== */
+const $ = id => document.getElementById(id);
+const YT_ID_RE = /^[A-Za-z0-9_-]{11}$/;
+function extractYtId(url) {
+  try {
+    const u = new URL(String(url).trim());
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    const host = u.hostname.replace(/^www\.|^m\./, "");
+    let id = null;
+    if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+    else if (host === "youtube.com") {
+      if (u.pathname === "/watch") id = u.searchParams.get("v");
+      else { const m = u.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/); if (m) id = m[1]; }
+    }
+    return id && YT_ID_RE.test(id) ? id : null;
+  } catch { return null; }
+}
+const watchUrl = id => `https://www.youtube.com/watch?v=${id}`;
+const thumbFor = id => `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
+const mmss = s => { s = Math.max(0, Math.floor(s)); return `${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`; };
+const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
+const dayStr = () => { const d = new Date(); return `${d.getUTCFullYear()}-${d.getUTCMonth()+1}-${d.getUTCDate()}`; };
+function calcWatchCoins(sec, minSec, rate) {
+  if (sec < minSec) return 0;
+  return Math.min(Math.floor(sec / 60), MAX_CLAIM_MIN) * rate;
+}
+function showToast(msg) {
+  const el = $("toast"); el.textContent = msg; el.style.display = "block";
+  clearTimeout(showToast._t); showToast._t = setTimeout(() => { el.style.display = "none"; }, 3200);
+}
+function h(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  kids.forEach(c => c != null && e.append(c));
+  return e;
+}
+
+/* ================== state ================== */
+let app, auth, db;
+let user = null, isOwner = false;
+let coins = 0, refCount = 0;
+let claims = new Set();
+let ownerVideos = [], campaigns = [];
+let currentIndex = 0, currentKey = null;
+let unsubs = [];
+let seeded = false;
+let flags = { sub:false, like:false, cmt:false };
+let ytToken = null, ytTokenAt = 0;
+let watch = { active:false, awaySec:0, hiddenAt:null, timer:null };
+
+/* ================== PWA / install ================== */
+let deferredInstall = null;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
+const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+async function triggerInstall() {
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const r = await deferredInstall.userChoice; deferredInstall = null;
+    if (r.outcome === "accepted") showToast("📲 Installed!");
+    return;
+  }
+  showToast("📲 Browser Menu (⋮) → 'Add to Home screen'");
+}
+function maybeShowInstall() {
+  if (isStandalone() || localStorage.getItem("tb_install_seen") === "1") return;
+  setTimeout(() => $("install-modal").classList.add("open"), 1500);
+}
+function closeInstall() { $("install-modal").classList.remove("open"); localStorage.setItem("tb_install_seen", "1"); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+/* ================== auth ================== */
+function baseProvider() { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" }); return p; }
+function ytProvider() {
+  const p = new GoogleAuthProvider();
+  p.addScope("https://www.googleapis.com/auth/youtube.readonly");
+  return p;
+}
+async function loginGoogle(provider) {
+  try { return await signInWithPopup(auth, provider); }
+  catch (e) {
+    if (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment") {
+      await signInWithRedirect(auth, provider); return null;
+    }
+    if (e.code !== "auth/popup-closed-by-user" && e.code !== "auth/cancelled-popup-request") throw e;
+    return null;
+  }
+}
+async function getYtToken() {
+  if (ytToken && Date.now() - ytTokenAt < 50 * 60 * 1000) return ytToken;
+  const res = await loginGoogle(ytProvider());
+  if (!res) throw new Error("cancelled");
+  if (res.user.uid !== user.uid) { showToast(t("tAccountMismatch")); throw new Error("mismatch"); }
+  const cred = GoogleAuthProvider.credentialFromResult(res);
+  ytToken = cred && cred.accessToken; ytTokenAt = Date.now();
+  if (!ytToken) throw new Error("no token");
+  return ytToken;
+}
+
+/* ================== YouTube verification ================== */
+async function yt(path, params) {
+  const url = `https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams(params)}`;
+  const r = await fetch(url, { headers: { Authorization: `Bearer ${ytToken}` } });
+  if (r.status === 401) { ytToken = null; throw new Error("token expired"); }
+  if (!r.ok) throw new Error(`YT ${r.status}`);
+  return r.json();
+}
+async function verifyEngagement(vid) {
+  const v = await yt("videos", { part: "snippet", id: vid.ytId });
+  const channelId = v.items?.[0]?.snippet?.channelId;
+  if (!channelId) throw new Error("video not found");
+  const [sub, rating, me] = await Promise.all([
+    yt("subscriptions", { part: "id", mine: "true", forChannelId: channelId }),
+    yt("videos/getRating", { id: vid.ytId }),
+    yt("channels", { part: "id", mine: "true" })
+  ]);
+  const res = { sub: (sub.items?.length || 0) > 0, like: rating.items?.[0]?.rating === "like", cmt: false };
+  const myChannel = me.items?.[0]?.id;
+  if (myChannel) {
+    let pageToken = "";
+    for (let i = 0; i < 5 && !res.cmt; i++) {
+      const p = { part: "snippet", videoId: vid.ytId, maxResults: "100", order: "time" };
+      if (pageToken) p.pageToken = pageToken;
+      const c = await yt("commentThreads", p);
+      res.cmt = (c.items || []).some(x => x.snippet?.topLevelComment?.snippet?.authorChannelId?.value === myChannel);
+      pageToken = c.nextPageToken; if (!pageToken) break;
+    }
+  }
+  return res;
+}
+
+/* ================== feed ================== */
+function getFeed() {
+  const own = ownerVideos.map(v => ({ ...v, key: "owner:" + v.id, sourceType: "owner", priority: true }));
+  const camp = campaigns.filter(c => c.remaining > 0).map(c => ({ ...c, key: "campaign:" + c.id, sourceType: "campaign", priority: false }));
+  return [...own, ...camp];
+}
+const cur = () => getFeed()[currentIndex];
+function mapVideo(id, d) {
+  if (!d || !YT_ID_RE.test(d.ytId || "")) return null;
+  return {
+    id, ytId: d.ytId, title: String(d.title || "").slice(0, 120),
+    minDuration: clamp(Number(d.minDuration) || MIN_WATCH_SEC, MIN_WATCH_SEC, 36000),
+    coinsPerMin: clamp(Number(d.coinsPerMin) || COINS_PER_MIN, COINS_PER_MIN, MAX_RATE),
+    remaining: Number(d.remaining) || 0, budget: Number(d.budget) || 0,
+    order: Number(d.order) || 0, createdAt: Number(d.createdAt) || 0, createdBy: d.createdBy || ""
+  };
+}
+function watchClaimId(v) { return `watch_${v.id}_${dayStr()}`; }
+
+function refreshFeed() {
+  const feed = getFeed();
+  const idx = feed.findIndex(v => v.key === currentKey);
+  if (idx >= 0) { currentIndex = idx; renderShelf(); updateMeta(); }
+  else { currentIndex = 0; renderCurrentVideo(); }
+}
+
+/* ================== rendering ================== */
+function updateCoinUI() {
+  $("coin-balance").textContent = coins;
+  $("wallet-coins").textContent = coins;
+  $("coins-needed").textContent = Math.max(0, MIN_CAMPAIGN - coins);
+}
+function getInviteUrl() { return `${location.origin}${location.pathname}?ref=${encodeURIComponent(user.uid)}`; }
+function renderRefUI() {
+  if (!user) return;
+  $("my-ref-link").textContent = getInviteUrl();
+  $("ref-count").textContent = refCount;
+  $("ref-earned").textContent = refCount * REF_BONUS;
+}
+function updateMeta() {
+  const feed = getFeed(), vid = feed[currentIndex];
+  $("queue-counter").textContent = feed.length ? `${currentIndex + 1} / ${feed.length}` : "0 / 0";
+  if (!vid) return;
+  $("vid-reward").textContent = `Min ${Math.round(vid.minDuration/60)}m • ${vid.coinsPerMin} Coins/min`;
+  $("vid-duration").textContent = vid.sourceType === "campaign" ? t("budgetLeft", vid.remaining) : `Min ${mmss(vid.minDuration)}`;
+}
+function renderShelf() {
+  const feed = getFeed(), shelf = $("video-shelf");
+  shelf.replaceChildren();
+  if (!feed.length) { shelf.append(h("div", { class: "empty", text: t("noVideos") })); return; }
+  feed.forEach((v, idx) => {
+    const img = h("img", { class: "shelf-thumb", src: thumbFor(v.ytId), alt: "", loading: "lazy" });
+    const info = h("div", { class: "shelf-info" },
+      h("div", { class: "shelf-name", text: (v.priority ? "👑 " : "🚀 ") + v.title }),
+      h("div", { class: "shelf-tag", text: `${v.priority ? "SH Sinhala Music" : "Promoted"} • ${v.coinsPerMin} Coins/min` }));
+    shelf.append(h("div", { class: "shelf-item" + (idx === currentIndex ? " current" : ""), onclick: () => selectAndPlay(idx) }, img, info));
+  });
+}
+function renderCurrentVideo() {
+  stopWatch();
+  flags = { sub:false, like:false, cmt:false };
+  const feed = getFeed();
+  if (!feed.length) {
+    currentKey = null;
+    $("vid-title").textContent = t("noVideos"); $("vid-thumb").src = "icon-512.png";
+    $("vid-badge").textContent = "—"; $("vid-reward").textContent = "—";
+    $("queue-counter").textContent = "0 / 0";
+    renderShelf(); syncEngagementUI(); updateWatchUI(); return;
+  }
+  if (currentIndex >= feed.length) currentIndex = 0;
+  const vid = feed[currentIndex]; currentKey = vid.key;
+  $("vid-thumb").src = thumbFor(vid.ytId);
+  $("vid-title").textContent = vid.title;
+  $("vid-badge").textContent = vid.priority ? `👑 SH SINHALA MUSIC #${currentIndex + 1}` : "🚀 PROMOTED";
+  $("vid-channel").textContent = vid.priority ? "@shsinhalamusic" : "Promoted";
+  updateMeta(); renderShelf(); syncEngagementUI(); updateWatchUI();
+}
+function syncEngagementUI() {
+  const vid = cur();
+  const claimed = !!vid && claims.has(`engage_${vid.id}`);
+  ["sub","like","cmt"].forEach(k => $("act-" + k).classList.toggle("done", claimed || flags[k]));
+  $("engage-done-msg").style.display = claimed ? "block" : "none";
+  $("verify-btn").style.display = claimed ? "none" : "block";
+  $("engage-claim-btn").style.display = (!claimed && flags.sub && flags.like && flags.cmt) ? "block" : "none";
+}
+function renderLists() {
+  const ol = $("owner-video-list"); ol.replaceChildren();
+  ownerVideos.forEach((v, i) => {
+    ol.append(h("div", { class: "list-row" },
+      h("div", {}, h("div", { class: "t", text: `#${i + 1} ${v.title}` }), h("div", { class: "s", text: `Min ${mmss(v.minDuration)} • ${v.coinsPerMin} Coins/min` })),
+      h("button", { class: "del-btn", text: t("del"), onclick: () => deleteDocSafe("ownerVideos", v.id) })));
+  });
+  const cl = $("campaign-list"); cl.replaceChildren();
+  const active = campaigns.filter(c => c.remaining > 0);
+  if (!active.length) cl.append(h("div", { class: "empty", text: t("noCampaigns") }));
+  active.forEach(c => cl.append(h("div", { class: "list-row" },
+    h("div", {}, h("div", { class: "t", text: c.title }), h("div", { class: "s", text: `${c.coinsPerMin} Coins/min • ${t("budgetLeft", c.remaining)}` })))));
+  const oc = $("owner-campaign-list"); oc.replaceChildren();
+  if (!campaigns.length) oc.append(h("div", { class: "empty", text: t("noCampaigns") }));
+  campaigns.forEach(c => oc.append(h("div", { class: "list-row" },
+    h("div", {}, h("div", { class: "t", text: c.title }), h("div", { class: "s", text: t("budgetLeft", c.remaining) })),
+    h("button", { class: "del-btn", text: t("del"), onclick: () => deleteDocSafe("campaigns", c.id) }))));
+}
+
+/* ================== watch tracking ================== */
+function elapsed() {
+  return watch.awaySec + (watch.hiddenAt ? (Date.now() - watch.hiddenAt) / 1000 : 0);
+}
+document.addEventListener("visibilitychange", () => {
+  if (!watch.active) return;
+  if (document.hidden) watch.hiddenAt = Date.now();
+  else if (watch.hiddenAt) { watch.awaySec += (Date.now() - watch.hiddenAt) / 1000; watch.hiddenAt = null; }
+  updateWatchUI();
+});
+function stopWatch() {
+  clearInterval(watch.timer);
+  watch = { active:false, awaySec:0, hiddenAt:null, timer:null };
+}
+function startVideoSession() {
+  const vid = cur(); if (!vid) return;
+  window.open(watchUrl(vid.ytId), "_blank", "noopener,noreferrer");
+  clearInterval(watch.timer);
+  watch = { active:true, awaySec:0, hiddenAt: document.hidden ? Date.now() : null, timer:null };
+  watch.timer = setInterval(updateWatchUI, 1000);
+  updateWatchUI();
+}
+function updateWatchUI() {
+  const vid = cur();
+  const tracker = $("watch-tracker"), claimBtn = $("claim-btn"), playBtn = $("watch-btn");
+  if (!vid) { tracker.classList.remove("active"); claimBtn.style.display = "none"; playBtn.style.display = "block"; return; }
+  const done = claims.has(watchClaimId(vid));
+  if (!watch.active) {
+    tracker.classList.remove("active"); claimBtn.style.display = "none";
+    playBtn.style.display = "block"; playBtn.textContent = done ? t("alreadyToday") : t("btnWatch");
+    return;
+  }
+  const sec = elapsed(), min = vid.minDuration;
+  tracker.classList.add("active"); playBtn.style.display = "none";
+  $("timer-clock").textContent = `${mmss(sec)} / ${mmss(min)}`;
+  $("progress-fill").style.width = `${Math.min(100, sec / min * 100)}%`;
+  if (sec < min) {
+    claimBtn.style.display = "none";
+    $("tracker-sub").textContent = t("watchLeft", mmss(min - sec));
+  } else {
+    let earned = calcWatchCoins(sec, min, vid.coinsPerMin);
+    if (vid.sourceType === "campaign") earned = Math.min(earned, vid.remaining);
+    claimBtn.style.display = "block"; claimBtn.textContent = t("claimBtn", earned);
+    $("tracker-sub").textContent = t("watchReady", earned);
+  }
+}
+
+/* ================== claims (coins are only changed together with a claim record) ================== */
+async function writeClaim({ id, type, amount, sourceType, sourceId }, extra) {
+  const b = writeBatch(db);
+  b.set(doc(db, "users", user.uid, "claims", id), { type, amount, sourceType, sourceId, createdAt: Date.now() });
+  b.update(doc(db, "users", user.uid), { coins: increment(amount), lastClaimId: id });
+  if (extra) extra(b);
+  await b.commit();
+}
+const deductCampaign = (vid, amount, claimId) => b =>
+  b.update(doc(db, "campaigns", vid.id), { remaining: increment(-amount), lastClaimId: claimId });
+
+async function claimWatchCoins() {
+  const vid = cur(); if (!vid) return;
+  const id = watchClaimId(vid);
+  if (claims.has(id)) { showToast(t("tAlready")); return; }
+  let amount = calcWatchCoins(elapsed(), vid.minDuration, vid.coinsPerMin);
+  if (vid.sourceType === "campaign") amount = Math.min(amount, vid.remaining);
+  if (amount <= 0) { showToast(vid.sourceType === "campaign" && vid.remaining <= 0 ? t("tBudgetEnd") : t("tNeedMore")); return; }
+  try {
+    await writeClaim({ id, type:"watch", amount, sourceType: vid.sourceType, sourceId: vid.id },
+      vid.sourceType === "campaign" ? deductCampaign(vid, amount, id) : null);
+    showToast(t("tClaimed") + ` +${amount}`);
+    stopWatch();
+    const n = getFeed().length; if (n) currentIndex = (currentIndex + 1) % n;
+    renderCurrentVideo();
+  } catch (e) { console.error(e); showToast(t("tFail")); }
+}
+async function claimEngagement() {
+  const vid = cur(); if (!vid) return;
+  const id = `engage_${vid.id}`;
+  if (claims.has(id)) { showToast(t("tAlready")); return; }
+  if (!(flags.sub && flags.like && flags.cmt)) { showToast(t("tVerifyMissing")); return; }
+  let amount = ENGAGE_BONUS;
+  if (vid.sourceType === "campaign") { amount = Math.min(amount, vid.remaining); if (amount <= 0) { showToast(t("tBudgetEnd")); return; } }
+  try {
+    await writeClaim({ id, type:"engage", amount, sourceType: vid.sourceType, sourceId: vid.id },
+      vid.sourceType === "campaign" ? deductCampaign(vid, amount, id) : null);
+    showToast(t("tClaimed") + ` +${amount}`);
+  } catch (e) { console.error(e); showToast(t("tFail")); }
+}
+async function runVerify() {
+  const vid = cur(); if (!vid) return;
+  try {
+    await getYtToken();               // must be reached directly from the click (pop-up)
+    $("verify-btn").disabled = true;
+    const r = await verifyEngagement(vid);
+    flags = { sub: r.sub, like: r.like, cmt: r.cmt };
+    syncEngagementUI();
+    showToast(r.sub && r.like && r.cmt ? t("tVerifyOk") : t("tVerifyMissing"));
+  } catch (e) {
+    console.error(e);
+    if (e.message !== "cancelled" && e.message !== "mismatch") showToast(t("tVerifyFail"));
+  } finally { $("verify-btn").disabled = false; }
+}
+function openAction(type) {
+  const vid = cur(); if (!vid) return;
+  const target = (type === "sub" && vid.sourceType === "owner") ? CHANNEL_URL : watchUrl(vid.ytId);
+  window.open(target, "_blank", "noopener,noreferrer");
+  showToast(type === "sub" ? t("tSubOpen") : type === "like" ? t("tLikeOpen") : t("tCmtOpen"));
+}
+function skipVideo() {
+  stopWatch();
+  const n = getFeed().length; if (n) currentIndex = (currentIndex + 1) % n;
+  renderCurrentVideo();
+}
+function selectAndPlay(idx) {
+  currentIndex = idx; renderCurrentVideo();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  startVideoSession();
+}
+
+/* ================== promote / owner ================== */
+async function submitCampaign() {
+  const url = $("promo-url").value, title = $("promo-title").value.trim().slice(0, 100);
+  const ytId = extractYtId(url);
+  if (!title) { showToast(t("tNeedFields")); return; }
+  if (!ytId) { showToast(t("tBadYt")); return; }
+  const minDuration = Math.max(MIN_WATCH_SEC, parseInt($("promo-sec").value, 10) || MIN_WATCH_SEC);
+  const coinsPerMin = clamp(parseInt($("promo-rate").value, 10) || COINS_PER_MIN, COINS_PER_MIN, MAX_RATE);
+  const budget = Math.max(MIN_CAMPAIGN, parseInt($("promo-cost").value, 10) || MIN_CAMPAIGN);
+  if (coins < budget) { showToast(t("tNeedCoins")); return; }
+  const ref = doc(collection(db, "campaigns"));
+  const claimId = `spend_${ref.id}`;
+  const b = writeBatch(db);
+  b.set(ref, { title, ytId, url: watchUrl(ytId), minDuration, coinsPerMin, budget, remaining: budget, createdBy: user.uid, createdAt: Date.now() });
+  b.set(doc(db, "users", user.uid, "claims", claimId), { type:"spend", amount: -budget, sourceType:"campaign", sourceId: ref.id, createdAt: Date.now() });
+  b.update(doc(db, "users", user.uid), { coins: increment(-budget), lastClaimId: claimId });
+  try {
+    await b.commit();
+    $("promo-url").value = ""; $("promo-title").value = "";
+    showToast(t("tLaunched"));
+  } catch (e) { console.error(e); showToast(t("tFail")); }
+}
+async function addOwnerVideo() {
+  if (!isOwner) return;
+  const ytId = extractYtId($("owner-vid-url").value), title = $("owner-vid-title").value.trim().slice(0, 100);
+  if (!title) { showToast(t("tNeedFields")); return; }
+  if (!ytId) { showToast(t("tBadYt")); return; }
+  const minDuration = Math.max(MIN_WATCH_SEC, parseInt($("owner-vid-sec").value, 10) || MIN_WATCH_SEC);
+  const coinsPerMin = clamp(parseInt($("owner-vid-rate").value, 10) || COINS_PER_MIN, COINS_PER_MIN, MAX_RATE);
+  const order = (ownerVideos.length ? Math.min(...ownerVideos.map(v => v.order)) : 1) - 1;
+  try {
+    await setDoc(doc(collection(db, "ownerVideos")), { ytId, title, minDuration, coinsPerMin, order, createdAt: Date.now() });
+    $("owner-vid-url").value = ""; $("owner-vid-title").value = "";
+    showToast(t("tAddedOwner"));
+  } catch (e) { console.error(e); showToast(t("tFail")); }
+}
+async function deleteDocSafe(col, id) {
+  if (!isOwner) return;
+  try { await deleteDoc(doc(db, col, id)); showToast(t("tRemoved")); }
+  catch (e) { console.error(e); showToast(t("tFail")); }
+}
+async function seedDefaults() {
+  if (seeded || !isOwner) return; seeded = true;
+  const b = writeBatch(db);
+  DEFAULT_VIDEOS.forEach(([id, ytId, title], i) =>
+    b.set(doc(db, "ownerVideos", id), { ytId, title, minDuration: MIN_WATCH_SEC, coinsPerMin: COINS_PER_MIN, order: i + 1, createdAt: Date.now() }));
+  try { await b.commit(); } catch (e) { console.error(e); }
+}
+
+/* ================== referrals ================== */
+async function shareInviteLink() {
+  const url = getInviteUrl();
+  const text = `🎵 SH Sinhala Music — TubeBoost! Join with my link and we both get +150 Coins:\n${url}`;
+  if (navigator.share) { try { await navigator.share({ title: "TubeBoost", text, url }); return; } catch {} }
+  try { await navigator.clipboard.writeText(url); showToast(t("tCopied")); } catch { showToast(url); }
+}
+async function processIncomingReferral() {
+  const params = new URLSearchParams(location.search);
+  const inRef = params.get("ref");
+  if (inRef && inRef.length <= 128) localStorage.setItem("tb_pending_ref", inRef);
+  const inviter = localStorage.getItem("tb_pending_ref");
+  if (!inviter) return;
+  localStorage.removeItem("tb_pending_ref");
+  if (inviter === user.uid) return;
+  try {
+    if ((await getDoc(doc(db, "referrals", user.uid))).exists()) return;
+    const b = writeBatch(db);
+    b.set(doc(db, "referrals", user.uid), { invitedBy: inviter, createdAt: Date.now() });
+    b.set(doc(db, "users", user.uid, "claims", "welcome"), { type:"welcome", amount: REF_BONUS, sourceType:"referral", sourceId: user.uid, createdAt: Date.now() });
+    b.update(doc(db, "users", user.uid), { coins: increment(REF_BONUS), lastClaimId: "welcome" });
+    await b.commit();
+    showToast(t("tWelcome"));
+  } catch (e) { console.error(e); }
+}
+async function collectReferralRewards() {
+  try {
+    const snap = await getDocs(query(collection(db, "referrals"), where("invitedBy", "==", user.uid)));
+    refCount = snap.size; renderRefUI();
+    for (const d of snap.docs) {
+      const id = `ref_${d.id}`;
+      if ((await getDoc(doc(db, "users", user.uid, "claims", id))).exists()) continue;
+      try { await writeClaim({ id, type:"ref", amount: REF_BONUS, sourceType:"referral", sourceId: d.id }); showToast(t("tRefGot")); }
+      catch (e) { console.error(e); }
+    }
+  } catch (e) { console.error(e); }
+}
+
+/* ================== boot ================== */
+function showGate(msg) { $("gate").classList.add("open"); $("gate-msg").textContent = msg || ""; }
+function cleanup() {
+  unsubs.forEach(u => { try { u(); } catch {} }); unsubs = [];
+  stopWatch(); claims = new Set(); ownerVideos = []; campaigns = []; coins = 0; seeded = false;
+}
+async function boot(u) {
+  user = u;
+  isOwner = (u.email || "").toLowerCase() === OWNER_EMAIL.toLowerCase() && u.emailVerified === true;
+  $("owner-badge").classList.toggle("active", isOwner);
+  $("owner-tab-btn").classList.toggle("show", isOwner);
+  $("account-email").textContent = u.email || "";
+  $("gate").classList.remove("open");
+
+  const uRef = doc(db, "users", u.uid);
+  try {
+    if (!(await getDoc(uRef)).exists()) await setDoc(uRef, { coins: START_COINS, createdAt: serverTimestamp() });
+  } catch (e) { console.error(e); $("db-dot").className = "status-dot err"; $("db-status-text").textContent = "Firestore Rules / Database check"; return; }
+
+  $("db-dot").className = "status-dot live"; $("db-status-text").textContent = "Live Database: sh-viwers";
+
+  unsubs.push(onSnapshot(uRef, s => { if (s.exists()) { coins = Number(s.data().coins) || 0; updateCoinUI(); } }));
+  unsubs.push(onSnapshot(collection(db, "users", u.uid, "claims"), s => {
+    claims = new Set(s.docs.map(d => d.id)); syncEngagementUI(); updateWatchUI();
+  }));
+  unsubs.push(onSnapshot(query(collection(db, "ownerVideos"), orderBy("order", "asc")), s => {
+    if (s.empty && isOwner) seedDefaults();
+    ownerVideos = s.docs.map(d => mapVideo(d.id, d.data())).filter(Boolean);
+    renderLists(); refreshFeed();
+  }, e => console.error(e)));
+  unsubs.push(onSnapshot(query(collection(db, "campaigns"), orderBy("createdAt", "desc")), s => {
+    campaigns = s.docs.map(d => mapVideo(d.id, d.data())).filter(Boolean);
+    renderLists(); refreshFeed();
+  }, e => console.error(e)));
+
+  updateCoinUI(); renderRefUI(); applyLang();
+  await processIncomingReferral();
+  await collectReferralRewards();
+  maybeShowInstall();
+}
+
+function bindUI() {
+  $("login-btn").onclick = async () => {
+    try { await loginGoogle(baseProvider()); } catch (e) { console.error(e); $("gate-msg").textContent = t("tLoginFail") + " (" + (e.code || e.message) + ")"; }
+  };
+  $("lang-btn").onclick = () => { lang = lang === "si" ? "en" : "si"; localStorage.setItem("tb_lang", lang); applyLang(); };
+  $("thumb-stage").onclick = startVideoSession;
+  $("watch-btn").onclick = () => { const v = cur(); if (v && claims.has(watchClaimId(v))) { showToast(t("tAlready")); return; } startVideoSession(); };
+  $("claim-btn").onclick = claimWatchCoins;
+  $("skip-btn").onclick = skipVideo;
+  $("share-btn").onclick = shareInviteLink;
+  $("share-btn-2").onclick = shareInviteLink;
+  $("install-btn").onclick = triggerInstall;
+  $("install-yes").onclick = async () => { closeInstall(); await triggerInstall(); };
+  $("install-no").onclick = closeInstall;
+  $("act-sub").onclick = () => openAction("sub");
+  $("act-like").onclick = () => openAction("like");
+  $("act-cmt").onclick = () => openAction("cmt");
+  $("verify-btn").onclick = runVerify;
+  $("engage-claim-btn").onclick = claimEngagement;
+  $("launch-btn").onclick = submitCampaign;
+  $("owner-add-btn").onclick = addOwnerVideo;
+  $("signout-btn").onclick = () => signOut(auth);
+  document.querySelectorAll(".tab-btn").forEach(btn => btn.onclick = () => {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    $("tab-" + btn.dataset.tab).classList.add("active"); btn.classList.add("active");
+  });
+}
+
+bindUI();
+applyLang();
+try {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = getFirestore(app);
+  // register the listener FIRST so no auth event is missed
+  onAuthStateChanged(auth, u => {
+    cleanup();
+    if (u) boot(u); else { user = null; isOwner = false; showGate(); $("owner-tab-btn").classList.remove("show"); $("owner-badge").classList.remove("active"); }
+  });
+  getRedirectResult(auth).then(res => {
+    if (res) { const c = GoogleAuthProvider.credentialFromResult(res); if (c && c.accessToken) { ytToken = c.accessToken; ytTokenAt = Date.now(); } }
+  }).catch(() => {});
+} catch (e) {
+  console.error(e); $("db-dot").className = "status-dot err"; $("db-status-text").textContent = "Firebase init failed";
+}
+</script>
+</body>
+</html>

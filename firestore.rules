@@ -1,0 +1,181 @@
+rules_version = '2';
+
+// ============================================================
+//  TubeBoost — Firestore Security Rules
+//  ⚠️ OWNER email එක index.html (OWNER_EMAIL) සමඟ හරියටම සමාන විය යුතුයි.
+//     (lowercase, Google ගිණුමේ verified email)
+// ============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'YOUR_GMAIL@gmail.com';
+    }
+
+    function validYt(id) { return id is string && id.matches('^[A-Za-z0-9_-]{11}$'); }
+
+    // ---------------- users ----------------
+    // coins වෙනස් කළ හැක්කේ එකවර අලුතින් හැදෙන "claim" record එකකට අනුකූලව පමණයි.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['coins', 'createdAt'])
+        && request.resource.data.coins == 50
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins', 'lastClaimId'])
+        && request.resource.data.lastClaimId is string
+        && request.resource.data.coins >= 0
+        // claim record එක මේ batch එකෙන් අලුතින් හැදිය යුතුයි (replay වළක්වයි)
+        && !exists(/databases/$(database)/documents/users/$(uid)/claims/$(request.resource.data.lastClaimId))
+        && existsAfter(/databases/$(database)/documents/users/$(uid)/claims/$(request.resource.data.lastClaimId))
+        // coin වෙනස = claim amount
+        && request.resource.data.coins - resource.data.coins ==
+           getAfter(/databases/$(database)/documents/users/$(uid)/claims/$(request.resource.data.lastClaimId)).data.amount
+        // campaign එකකින් ගන්නා coins, ඒ campaign එකේ budget එකෙන් අඩු විය යුතුයි
+        && (
+          getAfter(/databases/$(database)/documents/users/$(uid)/claims/$(request.resource.data.lastClaimId)).data.sourceType != 'campaign'
+          || getAfter(/databases/$(database)/documents/users/$(uid)/claims/$(request.resource.data.lastClaimId)).data.type == 'spend'
+          || getAfter(/databases/$(database)/documents/campaigns/$(getAfter(/databases/$(database)/documents/users/$(uid)/claims/$(request.resource.data.lastClaimId)).data.sourceId)).data.lastClaimId
+             == request.resource.data.lastClaimId
+        );
+
+      allow delete: if false;
+
+      // ---------------- claims (append-only) ----------------
+      match /claims/{claimId} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow update, delete: if false;
+
+        allow create: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['type', 'amount', 'sourceType', 'sourceId', 'createdAt'])
+          && request.resource.data.amount is int
+          && request.resource.data.sourceId is string
+          && (
+            // --- welcome bonus ---
+            (request.resource.data.type == 'welcome'
+              && claimId == 'welcome'
+              && request.resource.data.amount == 150
+              && request.resource.data.sourceType == 'referral'
+              && request.resource.data.sourceId == uid
+              && existsAfter(/databases/$(database)/documents/referrals/$(uid)))
+
+            // --- inviter reward ---
+            || (request.resource.data.type == 'ref'
+              && request.resource.data.amount == 150
+              && request.resource.data.sourceType == 'referral'
+              && claimId == ('ref_' + request.resource.data.sourceId)
+              && get(/databases/$(database)/documents/referrals/$(request.resource.data.sourceId)).data.invitedBy == uid)
+
+            // --- watch reward (owner video) ---
+            || (request.resource.data.type == 'watch'
+              && request.resource.data.sourceType == 'owner'
+              && claimId == ('watch_' + request.resource.data.sourceId + '_' + string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day()))
+              && request.resource.data.amount > 0
+              && request.resource.data.amount <= 60 * get(/databases/$(database)/documents/ownerVideos/$(request.resource.data.sourceId)).data.coinsPerMin)
+
+            // --- watch reward (campaign video) ---
+            || (request.resource.data.type == 'watch'
+              && request.resource.data.sourceType == 'campaign'
+              && claimId == ('watch_' + request.resource.data.sourceId + '_' + string(request.time.year()) + '-' + string(request.time.month()) + '-' + string(request.time.day()))
+              && request.resource.data.amount > 0
+              && request.resource.data.amount <= 60 * get(/databases/$(database)/documents/campaigns/$(request.resource.data.sourceId)).data.coinsPerMin
+              && request.resource.data.amount <= get(/databases/$(database)/documents/campaigns/$(request.resource.data.sourceId)).data.remaining)
+
+            // --- Sub+Like+Comment bonus (owner video) ---
+            || (request.resource.data.type == 'engage'
+              && request.resource.data.sourceType == 'owner'
+              && claimId == ('engage_' + request.resource.data.sourceId)
+              && request.resource.data.amount == 50
+              && exists(/databases/$(database)/documents/ownerVideos/$(request.resource.data.sourceId)))
+
+            // --- Sub+Like+Comment bonus (campaign video) ---
+            || (request.resource.data.type == 'engage'
+              && request.resource.data.sourceType == 'campaign'
+              && claimId == ('engage_' + request.resource.data.sourceId)
+              && request.resource.data.amount > 0
+              && request.resource.data.amount <= 50
+              && request.resource.data.amount <= get(/databases/$(database)/documents/campaigns/$(request.resource.data.sourceId)).data.remaining)
+
+            // --- campaign budget spend ---
+            || (request.resource.data.type == 'spend'
+              && request.resource.data.sourceType == 'campaign'
+              && claimId == ('spend_' + request.resource.data.sourceId)
+              && request.resource.data.amount <= -1000
+              && existsAfter(/databases/$(database)/documents/campaigns/$(request.resource.data.sourceId))
+              && getAfter(/databases/$(database)/documents/campaigns/$(request.resource.data.sourceId)).data.budget == -request.resource.data.amount
+              && getAfter(/databases/$(database)/documents/campaigns/$(request.resource.data.sourceId)).data.createdBy == uid)
+          );
+      }
+    }
+
+    // ---------------- referrals ----------------
+    match /referrals/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || resource.data.invitedBy == request.auth.uid);
+      allow update, delete: if false;
+      // අලුත් account එකකට (පැය 24ක් ඇතුළත) පමණක්, එක වතාවක් පමණක්
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['invitedBy', 'createdAt'])
+        && request.resource.data.invitedBy is string
+        && request.resource.data.invitedBy != uid
+        && get(/databases/$(database)/documents/users/$(uid)).data.createdAt > request.time - duration.value(1, 'd');
+    }
+
+    // ---------------- owner (priority) videos ----------------
+    match /ownerVideos/{id} {
+      allow read: if signedIn();
+      allow write: if isOwner()
+        && (request.method == 'delete' || (
+          request.resource.data.keys().hasOnly(['ytId', 'title', 'minDuration', 'coinsPerMin', 'order', 'createdAt'])
+          && validYt(request.resource.data.ytId)
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+          && request.resource.data.minDuration is int && request.resource.data.minDuration >= 600
+          && request.resource.data.coinsPerMin is int
+          && request.resource.data.coinsPerMin >= 25 && request.resource.data.coinsPerMin <= 500
+        ));
+    }
+
+    // ---------------- community campaigns ----------------
+    match /campaigns/{id} {
+      allow read: if signedIn();
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['title', 'ytId', 'url', 'minDuration', 'coinsPerMin', 'budget', 'remaining', 'createdBy', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && validYt(request.resource.data.ytId)
+        && request.resource.data.url == ('https://www.youtube.com/watch?v=' + request.resource.data.ytId)
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 100
+        && request.resource.data.minDuration is int && request.resource.data.minDuration >= 600
+        && request.resource.data.coinsPerMin is int
+        && request.resource.data.coinsPerMin >= 25 && request.resource.data.coinsPerMin <= 500
+        && request.resource.data.budget is int && request.resource.data.budget >= 1000
+        && request.resource.data.remaining == request.resource.data.budget;
+
+      // viewers ලා budget එකෙන් අඩු කරන්නේ තමන්ගේ claim එකට සමාන ප්‍රමාණයක් පමණි
+      allow update: if signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['remaining', 'lastClaimId'])
+        && request.resource.data.remaining >= 0
+        && request.resource.data.lastClaimId is string
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/claims/$(request.resource.data.lastClaimId))
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/claims/$(request.resource.data.lastClaimId)).data.sourceId == id
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/claims/$(request.resource.data.lastClaimId)).data.amount > 0
+        && resource.data.remaining - request.resource.data.remaining ==
+           getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/claims/$(request.resource.data.lastClaimId)).data.amount;
+
+      allow delete: if isOwner();
+    }
+
+    // අනිත් සියල්ල වසා ඇත
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
